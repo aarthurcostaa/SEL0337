@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "author": "Arthur Alves da Costa",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-hc-sr04", "id": "ultra", "top": -150, "left": 220, "attrs": { "distance": "60" } },
+    { "type": "board-ssd1306", "id": "oled", "top": 60, "left": 260, "attrs": { "i2cAddress": "0x3c" } },
+    { "type": "wokwi-rgb-led", "id": "rgb", "top": -40, "left": -200, "attrs": { "common": "cathode" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 60, "left": -230, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 60, "left": -190, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r3", "top": 60, "left": -150, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-buzzer", "id": "bz", "top": 170, "left": -200, "attrs": { "volume": "0.3" } },
+    { "type": "wokwi-pushbutton", "id": "btn", "top": 200, "left": 200, "attrs": { "color": "blue", "label": "standby" } }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "ultra:VCC", "esp:VIN", "red", [] ],
+    [ "ultra:GND", "esp:GND.1", "black", [] ],
+    [ "ultra:TRIG", "esp:D5", "orange", [] ],
+    [ "ultra:ECHO", "esp:D18", "yellow", [] ],
+    [ "oled:VCC", "esp:3V3", "red", [] ],
+    [ "oled:GND", "esp:GND.1", "black", [] ],
+    [ "oled:SDA", "esp:D21", "blue", [] ],
+    [ "oled:SCL", "esp:D22", "purple", [] ],
+    [ "esp:D27", "r1:1", "red", [] ],
+    [ "r1:2", "rgb:R", "red", [] ],
+    [ "esp:D26", "r2:1", "green", [] ],
+    [ "r2:2", "rgb:G", "green", [] ],
+    [ "esp:D14", "r3:1", "blue", [] ],
+    [ "r3:2", "rgb:B", "blue", [] ],
+    [ "rgb:COM", "esp:GND.2", "black", [] ],
+    [ "bz:2", "esp:D25", "orange", [] ],
+    [ "bz:1", "esp:GND.2", "black", [] ],
+    [ "btn:1.l", "esp:D4", "green", [] ],
+    [ "btn:2.l", "esp:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}
