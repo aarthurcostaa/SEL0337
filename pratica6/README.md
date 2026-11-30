@@ -1,6 +1,9 @@
 # SEL0337 — Prática 6: Sensor de estacionamento com FreeRTOS na ESP32
+
 Arthur Alves da Costa - 13751207
+
 Raphael Franco de Oliveira - 13862393
+
 Sensor de ré com HC-SR04, compensação de temperatura pelo BME280, OLED, LED RGB, buzzer e botão de standby.
 Duas tasks do FreeRTOS, uma em cada núcleo da ESP32:
 
