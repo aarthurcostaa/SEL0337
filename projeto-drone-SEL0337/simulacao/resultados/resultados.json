@@ -1,0 +1,235 @@
+{
+  "nominal": {
+    "supervisor": {
+      "quadros_ok": 2551,
+      "erros_crc": 0,
+      "perdidos_seq": 0,
+      "tempo_voo_s": 39.76,
+      "altura_max_m": 3.09,
+      "manobras": {
+        "DESARMADO": 2,
+        "ARMADO NO SOLO": 2,
+        "SUBINDO": 1,
+        "PAIRANDO": 4,
+        "FRENTE": 3,
+        "TRAS": 3,
+        "FRENTE + SUBINDO": 1,
+        "DESCENDO": 1
+      }
+    },
+    "parser_esp32": {
+      "quadros_ok": 511,
+      "erros_crc": 0,
+      "erros_len": 0
+    },
+    "uso_uart_tx_pct": 17.362472766884533,
+    "uso_uart_rx_pct": 0.8704384531590414,
+    "t_armado": 4.0,
+    "t_decolagem": 5.0,
+    "t_pouso": 44.76,
+    "t_desarmado": 49.0,
+    "x_max": 6.503379180743479,
+    "x_min": -0.9271218073741013,
+    "vx_max": 2.820021360016226,
+    "z_max": 3.017001433050598,
+    "theta_max_graus": 10.904362786008566,
+    "rms_erro_theta_graus": 1.5727113311258383,
+    "rms_erro_z_m": 0.08221470789047877,
+    "pulso_pairando_us": 1656.0,
+    "dif_max_empuxo_N": 2.5417656898498535,
+    "dif_regime_frente_N": 3.7103691357094166e-05,
+    "ihm": [
+      [
+        4.5,
+        [
+          "ARMADO NO SOLO  ",
+          "F 10% T 10% 0.0m"
+        ],
+        {
+          "frente": false,
+          "tras": false,
+          "sobe": false,
+          "desce": false,
+          "estado": true
+        }
+      ],
+      [
+        6.5,
+        [
+          "SUBINDO         ",
+          "F 67% T 66% 0.5m"
+        ],
+        {
+          "frente": false,
+          "tras": false,
+          "sobe": true,
+          "desce": false,
+          "estado": true
+        }
+      ],
+      [
+        9.5,
+        [
+          "PAIRANDO        ",
+          "F 66% T 66% 1.7m"
+        ],
+        {
+          "frente": false,
+          "tras": false,
+          "sobe": false,
+          "desce": false,
+          "estado": true
+        }
+      ],
+      [
+        11.1,
+        [
+          "FRENTE          ",
+          "F 63% T 68% 1.6m"
+        ],
+        {
+          "frente": true,
+          "tras": false,
+          "sobe": false,
+          "desce": false,
+          "estado": true
+        }
+      ],
+      [
+        12.5,
+        [
+          "FRENTE          ",
+          "F 66% T 66% 1.6m"
+        ],
+        {
+          "frente": true,
+          "tras": false,
+          "sobe": false,
+          "desce": false,
+          "estado": true
+        }
+      ],
+      [
+        20.5,
+        [
+          "TRAS            ",
+          "F 66% T 66% 1.6m"
+        ],
+        {
+          "frente": false,
+          "tras": true,
+          "sobe": false,
+          "desce": false,
+          "estado": true
+        }
+      ],
+      [
+        29.0,
+        [
+          "FRENTE + SUBINDO",
+          "F 64% T 63% 2.7m"
+        ],
+        {
+          "frente": true,
+          "tras": false,
+          "sobe": true,
+          "desce": false,
+          "estado": true
+        }
+      ],
+      [
+        40.0,
+        [
+          "DESCENDO        ",
+          "F 65% T 65% 1.3m"
+        ],
+        {
+          "frente": false,
+          "tras": false,
+          "sobe": false,
+          "desce": true,
+          "estado": true
+        }
+      ]
+    ]
+  },
+  "falhas": {
+    "enlace": {
+      "deteccao_s": 0.93,
+      "inicio_pouso_s": 0.93,
+      "desarme_s": 6.82,
+      "theta_max_descida_graus": 0.18449704806703054,
+      "deriva_x_m": -0.2771445178510711,
+      "rearmou_apos_falha": false,
+      "vz_descida_media": -0.2936110564671837
+    },
+    "joystick": {
+      "deteccao_s": 0.19,
+      "inicio_pouso_s": 0.19,
+      "desarme_s": 6.24,
+      "theta_max_descida_graus": 0.1733707147360647,
+      "deriva_x_m": -0.27779150398816044,
+      "rearmou_apos_falha": false,
+      "vz_descida_media": -0.2891689250845803
+    },
+    "bateria": {
+      "deteccao_s": 2.24,
+      "inicio_pouso_s": 2.24,
+      "desarme_s": 8.2,
+      "theta_max_descida_graus": 0.18556882692445525,
+      "deriva_x_m": -0.34200951765572585,
+      "rearmou_apos_falha": false,
+      "vz_descida_media": -0.30175598033346257
+    }
+  },
+  "ber": [
+    {
+      "ber": 0.0,
+      "tm_ok": 2551,
+      "tm_perdidos": 0,
+      "tm_crc": 0,
+      "taxa_perda_tm_pct": 0.0,
+      "teorico_perda_tm_pct": 0.0,
+      "hb_ok": 511,
+      "hb_crc": 0,
+      "falha_enlace": false,
+      "concluiu_voo": true
+    },
+    {
+      "ber": 1e-05,
+      "tm_ok": 2550,
+      "tm_perdidos": 1,
+      "tm_crc": 1,
+      "taxa_perda_tm_pct": 0.03920031360250882,
+      "teorico_perda_tm_pct": 0.31949014059405867,
+      "hb_ok": 509,
+      "hb_crc": 2,
+      "falha_enlace": false,
+      "concluiu_voo": true
+    },
+    {
+      "ber": 0.0001,
+      "tm_ok": 2479,
+      "tm_perdidos": 72,
+      "tm_crc": 67,
+      "taxa_perda_tm_pct": 2.822422579380635,
+      "teorico_perda_tm_pct": 3.1494967633405646,
+      "hb_ok": 505,
+      "hb_crc": 3,
+      "falha_enlace": false,
+      "concluiu_voo": true
+    },
+    {
+      "ber": 0.001,
+      "tm_ok": 1869,
+      "tm_perdidos": 682,
+      "tm_crc": 632,
+      "taxa_perda_tm_pct": 26.734613876911016,
+      "teorico_perda_tm_pct": 27.39672149796595,
+      "hb_ok": 467,
+      "hb_crc": 34,
+      "falha_enlace": false,
+      "concluiu_voo": true
+    }
+  ]
+}

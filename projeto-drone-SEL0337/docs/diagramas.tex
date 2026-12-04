@@ -1,0 +1,79 @@
+% Diagramas do relatorio em formato standalone (gerados a partir de relatorio/main.tex)
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\newcommand{\miniquad}[6]{%
+  \begin{scope}[shift={(#1,0)}]
+    \draw[braco] (-0.6,0.6)--(0.6,-0.6) (0.6,0.6)--(-0.6,-0.6);
+    \filldraw[fill=black!55,draw=black] (-0.14,-0.2) rectangle (0.14,0.2);
+    \node[#2] at (-0.6,0.6) {\csname s#2\endcsname};
+    \node[#3] at (0.6,0.6) {\csname s#3\endcsname};
+    \node[#4] at (0.6,-0.6) {\csname s#4\endcsname};
+    \node[#5] at (-0.6,-0.6) {\csname s#5\endcsname};
+    \node[font=\scriptsize, align=center, anchor=north] at (0,-1.12) {#6};
+  \end{scope}}
+\def\smais{+}\def\smenos{$-$}
+\begin{document}
+\begin{tikzpicture}[
+  mais/.style={circle,draw,thick,minimum size=5.4mm,inner sep=0pt,fill=blue!60,text=white,font=\bfseries\small},
+  menos/.style={circle,draw,thick,minimum size=5.4mm,inner sep=0pt,fill=white,font=\bfseries\small},
+  braco/.style={line width=1.1pt,black!70},scale=0.95]
+\miniquad{0}{mais}{mais}{mais}{mais}{(a) Sobe}
+\miniquad{2.2}{menos}{menos}{menos}{menos}{(b) Desce}
+\miniquad{4.4}{menos}{menos}{mais}{mais}{(c) Frente\\(início)}
+\miniquad{6.6}{mais}{mais}{menos}{menos}{(d) Trás\\(início)}
+\draw[-{Latex[length=1.6mm]},thick] (-1.12,-0.35)--(-1.12,0.45) node[midway,above,rotate=90,font=\tiny]{frente};
+\node[font=\tiny] at (-0.6,0.98) {M1 (H)};
+\node[font=\tiny] at (0.6,0.98) {M2 (AH)};
+\node[font=\tiny] at (0.6,-0.97) {M3 (H)};
+\node[font=\tiny] at (-0.6,-0.98) {M4 (AH)};
+\end{tikzpicture}
+\begin{tikzpicture}[
+  est/.style={draw,thick,rounded corners=3pt,minimum width=2.2cm,minimum height=0.75cm,font=\footnotesize\bfseries,fill=blue!6},
+  seta/.style={-{Latex[length=1.8mm]},thick},
+  rot/.style={font=\scriptsize,align=center}]
+\node[est] (des) at (0,0) {DESARMADO};
+\node[est] (arm) at (5.2,0) {ARMADO};
+\node[est] (voo) at (5.2,-2.7) {VOO};
+\node[est] (pa) at (0,-2.7) {POUSO AUTO};
+\draw[seta] ([yshift=2mm]des.east) -- node[above,rot]{botão 2 s, joystick centrado\\e RPi autoriza} ([yshift=2mm]arm.west);
+\draw[seta] ([yshift=-2mm]arm.west) -- node[below,rot]{botão 2 s, falha ou\\10 s parado} ([yshift=-2mm]des.east);
+\draw[seta] ([xshift=4mm]arm.south) -- node[right,rot]{eixo Y\\para cima} ([xshift=4mm]voo.north);
+\draw[seta] ([xshift=-4mm]voo.north) -- node[left,rot]{pouso\\detectado} ([xshift=-4mm]arm.south);
+\draw[seta] (voo.west) -- node[below,rot]{falha de enlace,\\joystick ou bateria} (pa.east);
+\draw[seta] (pa.north) -- node[left,rot]{pouso\\detectado} (des.south);
+\end{tikzpicture}
+\begin{tikzpicture}[
+  b/.style={draw,thick,rounded corners=2pt,font=\scriptsize,align=center,minimum height=0.55cm,fill=#1},
+  b/.default=white,
+  seta/.style={-{Latex[length=1.5mm]},thick},
+  rot/.style={font=\tiny,align=center}]
+\node[b=green!6, minimum width=1.9cm] (joy) at (0,3.6) {Joystick};
+\node[b=green!6, minimum width=1.9cm] (imu) at (0,2.85) {MPU-6050};
+\node[b=green!6, minimum width=1.9cm] (bme) at (0,2.1) {BME280};
+\node[b=green!6, minimum width=1.9cm] (son) at (0,1.35) {HC-SR04};
+\node[b=green!6, minimum width=1.9cm] (bat) at (0,0.6) {Bateria};
+\node[b=blue!8, minimum width=2.0cm, minimum height=3.55cm] (esp) at (3.3,2.1) {\textbf{ESP32}\\FreeRTOS\\[2pt]regras,\\estimação,\\controle,\\misturador,\\failsafe};
+\node[b=orange!10, minimum width=1.6cm] (esc) at (6.3,3.0) {4 ESCs};
+\node[b=orange!10, minimum width=1.6cm] (mot) at (6.3,1.6) {4 motores};
+\draw[seta] (joy.east) -- node[above,rot]{ADC1} (joy.east -| esp.west);
+\draw[seta] (imu.east) -- node[above,rot]{I2C0} (imu.east -| esp.west);
+\draw[seta] (bme.east) -- node[above,rot]{I2C1} (bme.east -| esp.west);
+\draw[seta] (son.east) -- node[above,rot]{GPIO/INT} (son.east -| esp.west);
+\draw[seta] (bat.east) -- node[above,rot]{ADC1} (bat.east -| esp.west);
+\draw[seta] (esp.east |- esc.west) -- node[above,rot]{PWM} (esc.west);
+\draw[seta] (esc) -- node[right,rot]{3 fases} (mot);
+\node[b=purple!8, minimum width=3.0cm, minimum height=0.95cm] (rpi) at (3.3,-1.0) {\textbf{Raspberry Pi 3B+} (Linux)\\supervisão, IHM e log};
+\draw[seta] ([xshift=-4mm]esp.south) -- node[left,rot]{telemetria\\50 Hz} ([xshift=-4mm]rpi.north);
+\draw[seta] ([xshift=4mm]rpi.north) -- node[right,rot]{heartbeat 10 Hz,\\limites de voo} ([xshift=4mm]esp.south);
+\node[rot] at (3.3,-0.18) {UART};
+\node[b=yellow!15, minimum width=1.4cm] (lcd) at (-0.15,-0.65) {LCD 16x2};
+\node[b=yellow!15, minimum width=1.4cm] (led) at (-0.15,-1.4) {5 LEDs};
+\node[b=yellow!15, minimum width=1.6cm] (sd) at (6.6,-0.65) {microSD (log)};
+\node[b=yellow!15, minimum width=1.6cm] (wifi) at (6.6,-1.45) {Wi-Fi\\(opcional)};
+\draw[seta] (rpi.west |- lcd.east) -- node[above,rot]{I2C} (lcd.east);
+\draw[seta] (rpi.west |- led.east) -- node[above,rot]{GPIO} (led.east);
+\draw[seta] (rpi.east |- sd.west) -- (sd.west);
+\draw[{Latex[length=1.5mm]}-{Latex[length=1.5mm]},thick] (rpi.east |- wifi.west) -- (wifi.west);
+\end{tikzpicture}
+\end{document}

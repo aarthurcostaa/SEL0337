@@ -1,0 +1,15 @@
+[Unit]
+Description=Supervisor do drone (telemetria, LCD, LEDs e log no microSD)
+After=local-fs.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/drone/raspberry_pi
+ExecStart=/usr/bin/python3 supervisor.py --porta /dev/serial0 --baud 115200 --dir-log /home/pi/logs_drone
+Restart=always
+RestartSec=1
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

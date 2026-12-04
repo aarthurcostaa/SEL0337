@@ -1,0 +1,132 @@
+% Esquematico de ligacoes do drone (proposta) - compilar com pdflatex
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\begin{document}
+\sffamily
+\begin{tikzpicture}[
+  font=\scriptsize,
+  bloco/.style={draw, thick, rounded corners=2pt, fill=#1},
+  bloco/.default=white,
+  fio/.style={thick},
+  fiod/.style={thick, -{Latex[length=1.6mm]}},
+  pino/.style={font=\tiny},
+  rot/.style={font=\scriptsize\bfseries, align=center},
+  nota/.style={font=\tiny, align=left, text=black!70},
+]
+% ------------------------------------------------------------ alimentacao
+\node[bloco=red!8, minimum width=3.0cm, minimum height=0.9cm, rot] (bat) at (2.3,11.5) {Bateria LiPo 3S\\11,1 V (VBAT)};
+\node[bloco=red!8, minimum width=2.6cm, minimum height=0.9cm, rot] (ubec) at (7.4,11.5) {Regulador buck\\5 V, 3 A};
+\draw[fiod] (bat.east) -- node[above, pino]{VBAT} (ubec.west);
+\node[nota, anchor=west] at (9.0,11.75) {5 V: Raspberry Pi (pinos 2 e 4), ESP32 (VIN), HC-SR04, LCD};
+\node[nota, anchor=west] at (9.0,11.40) {3V3 do ESP32: MPU-6050, BME280, joystick};
+\node[nota, anchor=west] at (9.0,10.70) {H = sentido horário, AH = anti-horário (vista de cima)};
+\node[nota, anchor=west] at (9.0,11.05) {VBAT: ESCs e divisor de tensão. GND comum a todos os módulos};
+
+% ------------------------------------------------------------ ESP32
+\node[bloco=blue!6, minimum width=3.0cm, minimum height=10.0cm] (esp) at (7.5,5.0) {};
+\node[rot, above] at (7.5,10.0) {ESP32 DevKit (FreeRTOS)\\controlador de voo};
+% pinos esquerdos
+\foreach \y/\t in {9.2/GPIO34 (ADC1), 8.6/GPIO35 (ADC1), 8.0/GPIO32, 6.8/GPIO21 SDA0, 6.2/GPIO22 SCL0,
+                   5.0/GPIO33 SDA1, 4.4/GPIO23 SCL1, 3.2/GPIO18, 2.6/GPIO19, 1.4/GPIO36 (ADC1)}
+  \node[pino, anchor=west] at (6.05,\y) {\t};
+% pinos direitos
+\foreach \y/\t in {9.2/GPIO25, 8.6/GPIO26, 8.0/GPIO27, 7.4/GPIO13, 5.6/GPIO17 TX2, 5.0/GPIO16 RX2, 3.8/GPIO4}
+  \node[pino, anchor=east] at (8.95,\y) {\t};
+\node[pino, anchor=east] at (8.95,0.6) {VIN 5 V / GND};
+
+% ------------------------------------------------------------ entradas a esquerda
+\node[bloco=green!6, minimum width=2.6cm, minimum height=1.7cm] (joy) at (2.3,8.6) {};
+\node[rot, anchor=west] at (1.05,8.85) {Joystick\\2 eixos};
+\node[nota, anchor=west] at (1.05,8.25) {pot. 10 k com\\1 k em série};
+\foreach \y/\t in {9.2/VRx, 8.6/VRy, 8.0/SW} {
+  \node[pino, anchor=east] at (3.55,\y) {\t};
+  \draw[fio] (3.6,\y) -- (6.0,\y);
+}
+
+\node[bloco=green!6, minimum width=2.6cm, minimum height=1.3cm] (mpu) at (2.3,6.5) {};
+\node[rot, anchor=west] at (1.05,6.5) {MPU-6050\\IMU};
+\foreach \y/\t in {6.8/SDA, 6.2/SCL} {
+  \node[pino, anchor=east] at (3.55,\y) {\t};
+  \draw[fio] (3.6,\y) -- (6.0,\y);
+}
+
+\node[bloco=green!6, minimum width=2.6cm, minimum height=1.3cm] (bme) at (2.3,4.7) {};
+\node[rot, anchor=west] at (1.05,4.7) {BME280\\barômetro};
+\foreach \y/\t in {5.0/SDA, 4.4/SCL} {
+  \node[pino, anchor=east] at (3.55,\y) {\t};
+  \draw[fio] (3.6,\y) -- (6.0,\y);
+}
+
+\node[bloco=green!6, minimum width=2.6cm, minimum height=1.3cm] (son) at (2.3,2.9) {};
+\node[rot, anchor=west] at (1.05,2.9) {HC-SR04\\sonar};
+\node[pino, anchor=east] at (3.55,3.2) {TRIG};
+\node[pino, anchor=east] at (3.55,2.6) {ECHO};
+\draw[fio] (6.0,3.2) -- (3.6,3.2);
+\draw[fio] (3.6,2.6) -- (4.4,2.6);
+\node[draw, thick, fill=white, minimum width=0.95cm, minimum height=0.45cm, font=\tiny, align=center] (dv) at (4.9,2.6) {1 k / 2 k};
+\draw[fio] (5.375,2.6) -- (6.0,2.6);
+\node[nota] at (4.9,2.15) {5 V para 3,3 V};
+
+\node[bloco=green!6, minimum width=2.6cm, minimum height=1.1cm] (dvb) at (2.3,1.2) {};
+\node[rot, anchor=west] at (1.05,1.2) {Divisor\\VBAT};
+\node[nota, anchor=east] at (3.55,0.9) {47 k / 10 k};
+\node[pino, anchor=east] at (3.55,1.4) {saída};
+\draw[fio] (3.6,1.4) -- (6.0,1.4);
+
+% ------------------------------------------------------------ ESCs e motores
+\node[bloco=orange!10, minimum width=2.2cm, minimum height=2.6cm] (esc) at (11.3,8.3) {};
+\node[rot] at (11.55,8.3) {4 ESCs\\20 A\\(PWM\\400 Hz)};
+\foreach \y/\t in {9.2/S1, 8.6/S2, 8.0/S3, 7.4/S4} {
+  \node[pino, anchor=west] at (10.25,\y) {\t};
+  \draw[fiod] (9.0,\y) -- (10.2,\y);
+}
+\node[bloco=orange!10, minimum width=2.6cm, minimum height=2.6cm] (mot) at (15.0,8.3) {};
+\node[rot] at (15.0,8.95) {Motores\\brushless};
+\node[nota, align=center] at (15.0,7.85) {M1 frente-esq. (H)\\M2 frente-dir. (AH)\\M3 trás-dir. (H)\\M4 trás-esq. (AH)};
+\draw[fio, double, double distance=1.2pt] (12.4,8.3) -- node[above, pino]{3 fases x 4} (13.7,8.3);
+\draw[fio] (11.3,9.6) -- (11.3,10.2) node[above, pino]{VBAT};
+
+% LED de estado do ESP32
+\draw[fio] (9.0,3.8) -- (9.6,3.8);
+\node[draw, thick, fill=white, minimum width=0.55cm, minimum height=0.3cm, font=\tiny] at (9.95,3.8) {330};
+\draw[fio] (10.22,3.8) -- (10.5,3.8);
+\draw[thick, fill=green!40] (10.5,3.62) -- (10.5,3.98) -- (10.8,3.8) -- cycle;
+\draw[thick] (10.8,3.62) -- (10.8,3.98);
+\draw[fio] (10.8,3.8) -- (11.0,3.8) node[right, pino]{GND};
+\node[nota] at (10.3,4.15) {LED de estado};
+
+% ------------------------------------------------------------ Raspberry Pi
+\node[bloco=purple!6, minimum width=3.4cm, minimum height=5.6cm] (rpi) at (13.3,3.2) {};
+\node[rot] at (13.3,3.4) {Raspberry Pi 3B+\\(Linux)};
+\node[nota, align=center] at (13.3,2.5) {microSD: sistema\\e logs de voo};
+\foreach \y/\t in {5.6/{GPIO15 RXD (8)}, 5.0/{GPIO14 TXD (10)}}
+  \node[pino, anchor=west] at (11.65,\y) {\t};
+\draw[fiod] (9.0,5.6) -- node[above, pino]{UART 115200 8N1} (11.6,5.6);
+\draw[fiod] (11.6,5.0) -- (9.0,5.0);
+\foreach \y/\t in {5.6/{SDA (3)}, 5.0/{SCL (5)}, 3.9/GPIO17, 3.3/GPIO27, 2.7/GPIO22, 2.1/GPIO23, 1.5/GPIO24}
+  \node[pino, anchor=east] at (14.95,\y) {\t};
+
+% conversor de nivel e LCD
+\node[draw, thick, fill=white, minimum width=1.2cm, minimum height=1.0cm, font=\tiny, align=center] (ls) at (16.1,5.3) {conv.\\nível\\3,3/5 V};
+\draw[fio] (15.0,5.6) -- (15.5,5.6);
+\draw[fio] (15.0,5.0) -- (15.5,5.0);
+\node[bloco=yellow!15, minimum width=1.5cm, minimum height=1.0cm, font=\tiny, align=center] (lcd) at (17.9,5.3) {\textbf{LCD 16x2}\\I2C PCF8574\\end. 0x27};
+\draw[fio] (16.7,5.6) -- (17.15,5.6);
+\draw[fio] (16.7,5.0) -- (17.15,5.0);
+
+% LEDs de movimento
+\foreach \y/\t in {3.9/FRENTE, 3.3/TRÁS, 2.7/SOBE, 2.1/DESCE, 1.5/ESTADO} {
+  \draw[fio] (15.0,\y) -- (15.5,\y);
+  \node[draw, thick, fill=white, minimum width=0.55cm, minimum height=0.3cm, font=\tiny] at (15.85,\y) {330};
+  \draw[fio] (16.12,\y) -- (16.45,\y);
+  \draw[thick, fill=yellow!50] (16.45,\y-0.18) -- (16.45,\y+0.18) -- (16.75,\y) -- cycle;
+  \draw[thick] (16.75,\y-0.18) -- (16.75,\y+0.18);
+  \draw[fio] (16.75,\y) -- (17.0,\y);
+  \node[pino, anchor=west] at (17.0,\y) {\t};
+}
+\draw[fio] (17.0,1.2) -- (17.0,4.1);
+\node[pino] at (17.0,0.95) {GND};
+\end{tikzpicture}
+\end{document}

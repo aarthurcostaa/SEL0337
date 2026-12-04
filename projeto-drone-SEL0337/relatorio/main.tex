@@ -1,0 +1,556 @@
+\documentclass[conference, 10 pt]{IEEEtran}
+\let\appendices\relax
+
+\usepackage{cite}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{appendix}
+
+\input{common.tex}
+
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+% Nomes em portugues (o template carrega o babel em ingles)
+\addto\captionsenglish{%
+  \renewcommand{\abstractname}{Resumo}%
+  \renewcommand{\refname}{Referências}%
+  \renewcommand{\tablename}{Tabela}%
+  \renewcommand{\figurename}{Fig.}%
+  \renewcommand{\appendixname}{Apêndice}%
+}
+\crefname{figure}{Fig.}{Figs.}\Crefname{figure}{Fig.}{Figs.}
+\crefname{table}{Tabela}{Tabelas}\Crefname{table}{Tabela}{Tabelas}
+\crefname{equation}{Eq.}{Eqs.}\Crefname{equation}{Eq.}{Eqs.}
+\crefname{section}{Seção}{Seções}\Crefname{section}{Seção}{Seções}
+\crefname{subsection}{Seção}{Seções}\Crefname{subsection}{Seção}{Seções}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\hyphenation{Ras-pberry re-qui-si-tos te-le-me-tria a-ti-tu-de mi-cro-con-tro-la-dor}
+\newcommand{\crefrangeconjunction}{ a\nobreakspace}
+\newcommand{\crefpairconjunction}{ e\nobreakspace}
+\newcommand{\crefmiddleconjunction}{, }
+\newcommand{\creflastconjunction}{ e\nobreakspace}
+
+\newcommand{\miniquad}[6]{%
+  \begin{scope}[shift={(#1,0)}]
+    \draw[braco] (-0.6,0.6)--(0.6,-0.6) (0.6,0.6)--(-0.6,-0.6);
+    \filldraw[fill=black!55,draw=black] (-0.14,-0.2) rectangle (0.14,0.2);
+    \node[#2] at (-0.6,0.6) {\csname s#2\endcsname};
+    \node[#3] at (0.6,0.6) {\csname s#3\endcsname};
+    \node[#4] at (0.6,-0.6) {\csname s#4\endcsname};
+    \node[#5] at (-0.6,-0.6) {\csname s#5\endcsname};
+    \node[font=\scriptsize, align=center, anchor=north] at (0,-1.12) {#6};
+  \end{scope}}
+\def\smais{+}\def\smenos{$-$}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{
+\begin{minipage}{.1\textwidth}
+        \includegraphics[width=1.5cm]{images/SEL.png}
+    \end{minipage}%
+    \begin{minipage}{0.5\textwidth}
+        \centering
+       \normalsize
+        SEL0337 - Projetos em Sistemas Embarcados - 2°sem/2026 \\
+        Prof. Pedro de Oliveira C. Junior \\
+        Projeto Final - Partes 2 e 3
+    \end{minipage}
+    \begin{minipage}{.2\textwidth}
+        \includegraphics[width=3.2cm]{images/Logo EESC-USP_top.png}
+    \end{minipage} \\
+    \vspace{1cm}
+\LARGE \bf
+Proposta de Sistema Embarcado para o Controle dos Motores de um Drone Quadrirrotor
+}
+
+\author{
+Arthur Alves da Costa - 13751207\\
+Raphael Franco de Oliveira - 13862393}
+
+\maketitle
+
+\begin{abstract}
+Este relatório propõe um sistema embarcado que controla os motores de um drone quadrirrotor comandado por joystick, capaz de voar para frente, para trás, para cima e para baixo. A arquitetura divide o trabalho entre um ESP32, que executa com FreeRTOS as malhas de controle em tempo real e gera os sinais dos ESCs, e uma Raspberry Pi 3B+ com Linux, que supervisiona o voo, mostra o movimento em um LCD e em LEDs e grava o log em cartão microSD. As placas trocam quadros com CRC por UART. Como o laboratório não dispunha dos componentes do drone, toda a validação foi feita por simulação do tipo software-in-the-loop, na qual o mesmo código C do firmware e a mesma aplicação Python da Raspberry Pi operam um modelo dinâmico do veículo. A simulação mostrou o rastreamento da inclinação e da altura comandadas, o início do pouso automático em até 2,3 s após falhas de enlace, de joystick ou de bateria e a ocupação de 17,4 \% da banda da UART. O relatório também define as etapas para levar a proposta ao hardware e discute por que placas de desenvolvimento servem ao protótipo, mas não ao produto final.
+\end{abstract}
+
+
+\section{Introdução}
+
+Um quadrirrotor não tem superfícies de controle. Todo movimento resulta da variação de velocidade dos quatro motores \cite{mahony2012}, o que obriga o sistema embarcado a ler sensores inerciais, calcular correções e atualizar os motores centenas de vezes por segundo. Por isso drones comerciais e de pesquisa costumam separar um controlador de voo baseado em microcontrolador, responsável pelo tempo real, de um computador auxiliar com Linux, responsável pelas funções de mais alto nível \cite{px4cm4}.
+
+Este trabalho atende ao Tema 1 da Parte 3 do projeto final \cite{roteiro}: propor um sistema embarcado que controle os motores das hélices de um drone, com regras de operação que permitam voar para frente e para trás e para cima e para baixo, comando por joystick, indicação do movimento em LEDs ou LCD e log em cartão microSD. A análise de co-design da Parte 2 foi aplicada ao mesmo tema, como o roteiro permite.
+
+O laboratório não dispunha dos componentes necessários para montar o drone, como motores brushless, ESCs, estrutura, bateria LiPo e unidade inercial. Por isso o trabalho tem caráter de proposta. Ele especifica arquitetura, hardware, software, protocolo e etapas de desenvolvimento e valida a lógica por simulação do tipo software-in-the-loop (SIL). Nesse tipo de simulação, o código do firmware e o da Raspberry Pi são os mesmos que iriam para o hardware, e apenas os sensores, os motores e o próprio drone são substituídos por modelos.
+
+\section{Descrição do problema e requisitos}
+
+O sistema deve transformar a posição do joystick em velocidades dos quatro motores de modo que o drone execute os movimentos pedidos com segurança, informe ao operador o que está fazendo e registre o voo. A \cref{tab:req} resume os requisitos derivados do roteiro. Os não funcionais vêm das restrições típicas de um veículo aéreo, em que um atraso no controle ou uma falha sem tratamento resultam em queda.
+
+\begin{table}[h]
+\centering
+\caption{Requisitos do sistema.}
+\label{tab:req}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lY@{}}
+\toprule
+ID & Requisito \\
+\midrule
+RF1 & Voar para frente e para trás pelo eixo X do joystick. \\
+RF2 & Subir e descer pelo eixo Y do joystick. \\
+RF3 & Armar e desarmar os motores pelo botão do joystick. \\
+RF4 & Mostrar em LCD e LEDs o movimento em curso junto com o comando dos motores. \\
+RF5 & Gravar o log dos movimentos em cartão microSD. \\
+RNF1 & Malha de atitude a 500 Hz com período fixo. \\
+RNF2 & Pouso automático em caso de falha de enlace, de joystick ou de bateria. \\
+RNF3 & Motores parados no solo até um armamento explícito. \\
+RNF4 & Detecção de erros na comunicação entre as placas. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Princípio de funcionamento e regras de operação}
+
+\subsection{Modelo do quadrirrotor}
+
+Adota-se a configuração em X com braços de 0,225 m. Os motores são numerados como na \cref{fig:regras}, e os pares diagonais giram no mesmo sentido para que os torques de guinada se anulem. Como o roteiro pede apenas os movimentos longitudinais, o voo fica restrito ao plano $x$-$z$, com rolagem e guinada mantidas em zero. Com a arfagem $\theta$ positiva quando o nariz desce, o modelo usado no projeto e na simulação é \cite{mahony2012,beard2012}
+\begin{align}
+m\ddot{x} &= F\sin\theta - c_r\dot{x} - c_x\dot{x}|\dot{x}|, \label{eq:x}\\
+m\ddot{z} &= F\cos\theta - mg - c_z\dot{z}|\dot{z}|, \label{eq:z}\\
+I_{yy}\ddot{\theta} &= d\,(T_3+T_4-T_1-T_2), \label{eq:th}
+\end{align}
+em que $F=\sum T_i$ é o empuxo total, $d=0{,}159$ m é a distância de cada motor ao eixo de arfagem e $T_i = T_{max}u_i^2$ é o empuxo do motor $i$ para o comando normalizado $u_i$, com atraso de primeira ordem de 35 ms.
+
+As equações mostram as duas regras básicas. Variar igualmente os quatro empuxos altera $F$ sem criar torque, e o drone sobe ou desce pela \cref{eq:z}. Para ir à frente é preciso inclinar o nariz para baixo, o que exige por um instante mais empuxo nos motores traseiros do que nos dianteiros pela \cref{eq:th}. Inclinado, o drone acelera pela componente $F\sin\theta$ da \cref{eq:x}, e $F$ precisa crescer pelo fator $1/\cos\theta$ para manter a altura. Atingida a inclinação, o torque volta a zero e os quatro motores se igualam de novo. Ir para trás é o caso simétrico.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  mais/.style={circle,draw,thick,minimum size=5.4mm,inner sep=0pt,fill=blue!60,text=white,font=\bfseries\small},
+  menos/.style={circle,draw,thick,minimum size=5.4mm,inner sep=0pt,fill=white,font=\bfseries\small},
+  braco/.style={line width=1.1pt,black!70},scale=0.95]
+\miniquad{0}{mais}{mais}{mais}{mais}{(a) Sobe}
+\miniquad{2.2}{menos}{menos}{menos}{menos}{(b) Desce}
+\miniquad{4.4}{menos}{menos}{mais}{mais}{(c) Frente\\(início)}
+\miniquad{6.6}{mais}{mais}{menos}{menos}{(d) Trás\\(início)}
+\draw[-{Latex[length=1.6mm]},thick] (-1.12,-0.35)--(-1.12,0.45) node[midway,above,rotate=90,font=\tiny]{frente};
+\node[font=\tiny] at (-0.6,0.98) {M1 (H)};
+\node[font=\tiny] at (0.6,0.98) {M2 (AH)};
+\node[font=\tiny] at (0.6,-0.97) {M3 (H)};
+\node[font=\tiny] at (-0.6,-0.98) {M4 (AH)};
+\end{tikzpicture}
+\caption{Numeração dos motores (H horário, AH anti-horário, vista de cima) e ação de cada regra de operação. O sinal $+$ indica aumento e $-$ redução de empuxo em relação à pairagem. Nas regras (c) e (d) a diferença dura apenas a rotação do corpo.}
+\label{fig:regras}
+\end{figure}
+
+\subsection{Regras de operação}
+
+Cada eixo do joystick é normalizado entre $-1$ e $1$, filtrado e passa por uma zona morta de 8 \% para que ruído e folga mecânica não gerem movimento. O eixo X define a inclinação desejada, $\theta_{ref}=\theta_{max}\,j_x$ com $\theta_{max}$ de 15 graus, e o eixo Y define a velocidade vertical desejada, até 1,0 m/s na subida e 0,6 m/s na descida. A descida é mais lenta porque, descendo rápido, o drone entra no próprio fluxo de ar das hélices e perde sustentação. Com o joystick centrado, o drone mantém a altura e fica nivelado. A \cref{tab:regras} resume as regras, e os eixos podem ser combinados.
+
+\begin{table}[h]
+\centering
+\caption{Regras de operação.}
+\label{tab:regras}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}L{1.15cm}L{1.3cm}YL{1.62cm}@{}}
+\toprule
+Joystick & Referência & Ação nos motores & LED e LCD \\
+\midrule
+Y para cima & \mbox{$v_{z,ref}>0$} & Os quatro aumentam igualmente & \makecell[tl]{SOBE\\SUBINDO} \\
+Y para baixo & \mbox{$v_{z,ref}<0$} & Os quatro reduzem igualmente & \makecell[tl]{DESCE\\DESCENDO} \\
+X para frente & \mbox{$\theta_{ref}>0$} & M3 e M4 aumentam e M1 e M2 reduzem até atingir $\theta_{ref}$, depois se igualam com empuxo total maior & \makecell[tl]{FRENTE\\FRENTE} \\
+X para trás & \mbox{$\theta_{ref}<0$} & M1 e M2 aumentam e M3 e M4 reduzem, depois se igualam & \makecell[tl]{TRÁS\\TRAS} \\
+Centrado & \mbox{$\theta_{ref}=0$}, altura mantida & Iguais, empuxo igual ao peso & \makecell[tl]{nenhum\\PAIRANDO} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Somam-se a elas regras de segurança. O armamento exige 2 s de pressão no botão com o joystick centrado e autorização da Raspberry Pi. Abaixo de 0,3 m a inclinação fica bloqueada para o drone não tombar na decolagem. A subida desacelera nos últimos 0,5 m antes de um teto de 3 m. O pouso é reconhecido quando a altura fica abaixo de 6 cm por 1 s, e então os motores vão para marcha lenta. Nova pressão longa ou 10 s parado no solo desarmam os motores. Qualquer falha em voo leva ao pouso automático a 0,3 m/s, ignorando o joystick. A \cref{fig:estados} mostra a máquina de estados resultante.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  est/.style={draw,thick,rounded corners=3pt,minimum width=2.2cm,minimum height=0.75cm,font=\footnotesize\bfseries,fill=blue!6},
+  seta/.style={-{Latex[length=1.8mm]},thick},
+  rot/.style={font=\scriptsize,align=center}]
+\node[est] (des) at (0,0) {DESARMADO};
+\node[est] (arm) at (5.2,0) {ARMADO};
+\node[est] (voo) at (5.2,-2.7) {VOO};
+\node[est] (pa) at (0,-2.7) {POUSO AUTO};
+\draw[seta] ([yshift=2mm]des.east) -- node[above,rot]{botão 2 s, joystick centrado\\e RPi autoriza} ([yshift=2mm]arm.west);
+\draw[seta] ([yshift=-2mm]arm.west) -- node[below,rot]{botão 2 s, falha ou\\10 s parado} ([yshift=-2mm]des.east);
+\draw[seta] ([xshift=4mm]arm.south) -- node[right,rot]{eixo Y\\para cima} ([xshift=4mm]voo.north);
+\draw[seta] ([xshift=-4mm]voo.north) -- node[left,rot]{pouso\\detectado} ([xshift=-4mm]arm.south);
+\draw[seta] (voo.west) -- node[below,rot]{falha de enlace,\\joystick ou bateria} (pa.east);
+\draw[seta] (pa.north) -- node[left,rot]{pouso\\detectado} (des.south);
+\end{tikzpicture}
+\caption{Máquina de estados do controlador de voo, executada no ESP32.}
+\label{fig:estados}
+\end{figure}
+
+\subsection{Controle}
+
+O ESP32 estima a arfagem com um filtro complementar que integra o giroscópio e corrige a deriva com o ângulo medido pelo acelerômetro, $\hat{\theta}_k=\alpha(\hat{\theta}_{k-1}+q_kT_s)+(1-\alpha)\theta_{acc,k}$, com $\alpha=0{,}995$ e $T_s=2$ ms. Um PID gera o torque de arfagem $\tau$, com a derivada calculada sobre a velocidade angular medida para evitar picos quando a referência muda. A altura é estimada por um observador que funde a aceleração vertical com o sonar, perto do solo, ou com o barômetro, acima de 3 m. Um PID de altura com compensação da gravidade gera o empuxo total, $F=m(g+a_c)/\cos\hat{\theta}$. O misturador distribui $F$ e $\tau$ entre os motores, como em
+\begin{equation}
+\begin{gathered}
+T_{1,2}=\frac{F}{4}-\frac{\tau}{4d},\qquad T_{3,4}=\frac{F}{4}+\frac{\tau}{4d},\\
+p_i=1000+1000\sqrt{T_i/T_{max}},
+\end{gathered}
+\label{eq:mixer}
+\end{equation}
+em que $p_i$ é a largura do pulso enviado ao ESC em $\mu$s. A raiz quadrada lineariza a relação quadrática entre comando e empuxo. Quando um motor satura, o misturador reduz o empuxo total e preserva o torque, porque perder a atitude é mais grave do que perder altura por um instante.
+
+\section{Arquitetura proposta}
+
+\subsection{Visão geral e função de cada elemento}
+
+A \cref{fig:arq} mostra a arquitetura e a \cref{tab:func} indica a função de cada elemento. O critério de divisão foi o tempo. Tudo que precisa ocorrer em período fixo, ou que afeta diretamente os motores, fica no ESP32. O ESP32 tem dois núcleos de 240 MHz, roda FreeRTOS e possui ADC, gerador de PWM em hardware (LEDC), dois controladores I2C e três UARTs \cite{esp32ds}. A Raspberry Pi 3B+ (quatro núcleos Cortex-A53 a 1,4 GHz, 1 GB de RAM, Wi-Fi e microSD) roda um Linux de propósito geral, cujo escalonador não garante latência. Por isso ela fica fora da malha de controle e assume interface, armazenamento, configuração e comunicação externa \cite{leeseshia2017,wolf2022}. Com essa divisão, uma falha do Linux não derruba o drone, pois o ESP32 detecta a perda do heartbeat e pousa sozinho. A Raspberry Pi ainda deixa espaço para extensões de alto nível, como visão computacional ou comandos em linguagem natural do Tema 5, sem tocar no firmware de voo.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw,thick,rounded corners=2pt,font=\scriptsize,align=center,minimum height=0.55cm,fill=#1},
+  b/.default=white,
+  seta/.style={-{Latex[length=1.5mm]},thick},
+  rot/.style={font=\tiny,align=center}]
+\node[b=green!6, minimum width=1.9cm] (joy) at (0,3.6) {Joystick};
+\node[b=green!6, minimum width=1.9cm] (imu) at (0,2.85) {MPU-6050};
+\node[b=green!6, minimum width=1.9cm] (bme) at (0,2.1) {BME280};
+\node[b=green!6, minimum width=1.9cm] (son) at (0,1.35) {HC-SR04};
+\node[b=green!6, minimum width=1.9cm] (bat) at (0,0.6) {Bateria};
+\node[b=blue!8, minimum width=2.0cm, minimum height=3.55cm] (esp) at (3.3,2.1) {\textbf{ESP32}\\FreeRTOS\\[2pt]regras,\\estimação,\\controle,\\misturador,\\failsafe};
+\node[b=orange!10, minimum width=1.6cm] (esc) at (6.3,3.0) {4 ESCs};
+\node[b=orange!10, minimum width=1.6cm] (mot) at (6.3,1.6) {4 motores};
+\draw[seta] (joy.east) -- node[above,rot]{ADC1} (joy.east -| esp.west);
+\draw[seta] (imu.east) -- node[above,rot]{I2C0} (imu.east -| esp.west);
+\draw[seta] (bme.east) -- node[above,rot]{I2C1} (bme.east -| esp.west);
+\draw[seta] (son.east) -- node[above,rot]{GPIO/INT} (son.east -| esp.west);
+\draw[seta] (bat.east) -- node[above,rot]{ADC1} (bat.east -| esp.west);
+\draw[seta] (esp.east |- esc.west) -- node[above,rot]{PWM} (esc.west);
+\draw[seta] (esc) -- node[right,rot]{3 fases} (mot);
+\node[b=purple!8, minimum width=3.0cm, minimum height=0.95cm] (rpi) at (3.3,-1.0) {\textbf{Raspberry Pi 3B+} (Linux)\\supervisão, IHM e log};
+\draw[seta] ([xshift=-4mm]esp.south) -- node[left,rot]{telemetria\\50 Hz} ([xshift=-4mm]rpi.north);
+\draw[seta] ([xshift=4mm]rpi.north) -- node[right,rot]{heartbeat 10 Hz,\\limites de voo} ([xshift=4mm]esp.south);
+\node[rot] at (3.3,-0.18) {UART};
+\node[b=yellow!15, minimum width=1.4cm] (lcd) at (-0.15,-0.65) {LCD 16x2};
+\node[b=yellow!15, minimum width=1.4cm] (led) at (-0.15,-1.4) {5 LEDs};
+\node[b=yellow!15, minimum width=1.6cm] (sd) at (6.6,-0.65) {microSD (log)};
+\node[b=yellow!15, minimum width=1.6cm] (wifi) at (6.6,-1.45) {Wi-Fi\\(opcional)};
+\draw[seta] (rpi.west |- lcd.east) -- node[above,rot]{I2C} (lcd.east);
+\draw[seta] (rpi.west |- led.east) -- node[above,rot]{GPIO} (led.east);
+\draw[seta] (rpi.east |- sd.west) -- (sd.west);
+\draw[{Latex[length=1.5mm]}-{Latex[length=1.5mm]},thick] (rpi.east |- wifi.west) -- (wifi.west);
+\end{tikzpicture}
+\caption{Arquitetura proposta. O ESP32 fecha as malhas de controle e a Raspberry Pi supervisiona, mostra e registra o voo.}
+\label{fig:arq}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Função de cada elemento do sistema.}
+\label{tab:func}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}L{1.55cm}YL{1.45cm}@{}}
+\toprule
+Elemento & Função & Interface \\
+\midrule
+ESP32 DevKit & Lê sensores e joystick, aplica as regras, estima o estado, controla atitude e altura, gera os PWM e trata falhas & ADC, I2C, GPIO, LEDC, UART \\
+Raspberry Pi 3B+ & Autoriza o armamento, envia os limites de voo, aciona LCD e LEDs, grava o log e permite acesso remoto & UART, I2C, GPIO, Wi-Fi \\
+Joystick & Comando do piloto (dois potenciômetros e um botão) & ADC1 e GPIO \\
+MPU-6050 & Giroscópio e acelerômetro para a arfagem \cite{mpu6050} & I2C0, 400 kHz \\
+BME280 & Pressão para a altura acima de 3 m \cite{bme280} & I2C1 \\
+HC-SR04 & Distância ao solo até 3 m, usada no pouso & GPIO e interrupção \\
+Divisor 47k/10k & Tensão da bateria & ADC1 \\
+ESCs e motores & Geram o empuxo & PWM 400 Hz \\
+LCD 16x2 & Movimento, comando dos pares de motores e altura & I2C da RPi \\
+5 LEDs & FRENTE, TRÁS, SOBE, DESCE e ESTADO & GPIO da RPi \\
+Cartão microSD & Sistema operacional e logs de voo & SDIO da RPi \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Hardware}
+
+A \cref{fig:esq} apresenta o esquemático de ligações. Algumas escolhas merecem justificativa. O joystick e a bateria usam canais do ADC1, porque o ADC2 do ESP32 fica indisponível quando o Wi-Fi está ligado. Os sinais dos ESCs usam pinos fora do grupo de strapping, que poderiam alterar o modo de boot ou mandar pulsos espúrios aos ESCs durante a inicialização. O MPU-6050 tem um barramento I2C exclusivo, de modo que a leitura a 500 Hz nunca espera o barômetro, ligado ao segundo controlador I2C. Cada potenciômetro do joystick recebe 1 k$\Omega$ em série em cada extremo, o que limita a leitura válida a cerca de 340 a 3750 contagens. Assim, uma leitura colada em 0 ou 4095 indica fio rompido e dispara a falha de joystick. O eco do HC-SR04, de 5 V, passa por um divisor, e o LCD de 5 V conversa com a Raspberry Pi por um conversor de nível, pois os GPIOs da RPi não toleram 5 V. Um regulador buck de 5 V e pelo menos 3 A alimenta a RPi, que pede 2,5 A, além do ESP32, do sonar e do LCD. Quanto aos sensores, o MPU-6050 opera nas faixas de 500 graus/s e 8 g com filtro digital de 44 Hz, o BME280 usa sobreamostragem de 4 vezes na pressão com filtro IIR, e o sonar é disparado a 20 Hz com o eco medido por interrupção.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{images/esquematico.pdf}
+\caption{Esquemático de ligações proposto. Na bancada da etapa 2 (\cref{tab:etapas}), ESCs e motores são substituídos por quatro microsservos, com ângulo proporcional ao comando de cada motor e PWM de 50 Hz.}
+\label{fig:esq}
+\end{figure*}
+
+\subsection{Software do ESP32}
+
+O firmware foi dividido em duas camadas. O núcleo (\texttt{fc\_core.c} e \texttt{protocolo.c}) contém regras, máquina de estados, estimadores, controladores, misturador e protocolo, sem nenhuma dependência de hardware. A camada de hardware (\texttt{drone\_fc.ino}) lê os periféricos e chama o núcleo a partir das tarefas da \cref{tab:tarefas}. Essa separação é o que permite compilar o mesmo núcleo no PC para a simulação.
+
+\begin{table}[h]
+\centering
+\caption{Tarefas FreeRTOS do ESP32.}
+\label{tab:tarefas}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lccc Y@{}}
+\toprule
+Tarefa & Período & Prior. & Núcleo & Função \\
+\midrule
+controle & 2 ms & 5 & 1 & IMU, filtro, PID de arfagem, misturador e PWM \\
+altitude & 20 ms & 4 & 1 & Sonar, barômetro, observador, PID de altura e pouso \\
+joystick & 10 ms & 3 & 0 & ADC, botão, bateria, regras e estados \\
+comunicação & 20 ms & 2 & 0 & Heartbeat, CONFIG e telemetria \\
+sonar & 50 ms & 1 & 0 & Disparo do HC-SR04 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+As tarefas usam \texttt{vTaskDelayUntil}, que mantém o período fixo sem acumular atraso. As malhas de controle ficam no núcleo 1, isoladas da comunicação no núcleo 0. Os dados compartilhados são protegidos por um mutex, que no FreeRTOS tem herança de prioridade e evita que a tarefa de controle fique presa atrás de uma tarefa menos prioritária \cite{barry2016}. Um watchdog de 200 ms reinicia o ESP32 se a malha de controle travar, e 50 ms sem leitura da IMU cortam os motores.
+
+\subsection{Software da Raspberry Pi}
+
+O programa \texttt{supervisor.py} roda como serviço do systemd, com reinício automático. Uma thread fica bloqueada na leitura da UART e entrega os quadros a um laço de 10 Hz, que envia o heartbeat, atualiza o LCD e os LEDs e controla o log. Na Raspberry Pi 3B+, a UART completa (PL011) atende por padrão o Bluetooth, e a mini UART dos GPIO14 e 15 tem a taxa atrelada ao clock do núcleo de vídeo. Por isso a proposta habilita a UART, desativa o console serial e usa \texttt{dtoverlay=disable-bt} no \texttt{config.txt}, para levar a PL011 a esses pinos \cite{rpiuart}.
+
+Cada sessão gera dois arquivos CSV no microSD. O arquivo de voo recebe uma linha por quadro de telemetria, cerca de 5 kB/s ou 18 MB por hora. O de eventos registra mudanças de estado, de movimento e de falhas. Os dados vão para o cartão a cada 1 s e são forçados ao meio físico (\texttt{fsync}) a cada 5 s, o que limita a perda numa queda de energia sem desgastar o cartão com escritas pequenas. Se a escrita falhar, a RPi retira a autorização de armamento.
+
+\section{Comunicação entre ESP32 e Raspberry Pi}
+
+Escolheu-se UART a 115200 bit/s, 8N1. Ela é ponto a ponto e full duplex, e cada lado transmite quando precisa, o que combina com telemetria periódica num sentido e comandos no outro. Em I2C ou SPI a Raspberry Pi seria mestre e o ESP32 só responderia quando consultado, o que obrigaria a RPi a fazer polling e acrescentaria latência. Wi-Fi tem latência variável e fica reservado para a comunicação externa. A USB do DevKit funcionaria, mas acrescenta um conversor e um conector sensível à vibração. A mesma solução aparece no mercado, onde a placa Holybro Pixhawk RPi CM4 liga o controlador de voo aos GPIO14 e 15 do computador auxiliar \cite{px4cm4}.
+
+Os quadros têm o formato da \cref{tab:quadro}. O CRC-16 detecta bits trocados, e o analisador lê byte a byte e volta a procurar o sincronismo após qualquer erro. O contador de sequência permite à RPi contar quadros perdidos. As mensagens estão na \cref{tab:msgs}.
+
+\begin{table}[h]
+\centering
+\caption{Formato do quadro serial.}
+\label{tab:quadro}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lcY@{}}
+\toprule
+Campo & Bytes & Conteúdo \\
+\midrule
+Sincronismo & 2 & 0xAA 0x55 \\
+Tipo & 1 & Identifica a mensagem \\
+Tamanho & 1 & Bytes de dados, de 0 a 48 \\
+Dados & 0 a 48 & Estrutura da mensagem, little-endian \\
+CRC & 2 & CRC-16/CCITT sobre tipo, tamanho e dados \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Mensagens trocadas entre as placas.}
+\label{tab:msgs}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}L{1.72cm}L{1.3cm}cY@{}}
+\toprule
+Mensagem & Sentido e taxa & Dados & Conteúdo \\
+\midrule
+TELEMETRIA & ESP32 para RPi, 50 Hz & 34 B & Tempo, sequência, estado, movimento, falhas, joystick, $\theta_{ref}$, $\theta$, $z_{ref}$, $z$, $v_z$, pulsos dos 4 ESCs, bateria \\
+HEARTBEAT & RPi para ESP32, 10 Hz & 4 B & Sequência e flags de log pronto e de armamento autorizado \\
+CONFIG & RPi para ESP32, sob demanda & 8 B & Inclinação máxima, velocidades de subida e descida e teto \\
+ACK & ESP32 para RPi, resposta & 2 B & Aceite ou motivo da recusa de CONFIG \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Com 10 bits por byte na linha, a telemetria de 40 bytes a 50 Hz ocupa 20 kbit/s, ou 17,4 \% da UART, e cada quadro leva 3,5 ms para ser transmitido. O heartbeat ocupa 0,9 \% no sentido oposto. Sem heartbeat por 1 s, o que equivale a dez mensagens seguidas perdidas, o ESP32 declara falha de enlace. CONFIG só é aceita com o drone no solo e dentro de faixas seguras, como inclinação de até 25 graus.
+
+\section{Materiais e métodos da simulação}
+
+A simulação foi feita no PC com GCC e Python 3 (NumPy e Matplotlib). O núcleo do firmware é compilado como biblioteca compartilhada e chamado por \texttt{ctypes}, e o \texttt{supervisor.py} roda sem alterações, com LCD e LEDs trocados por objetos em memória. A UART é modelada como um canal com tempo de transmissão de 10 bits por byte e com erros de bit opcionais. O passo é de 1 ms, as tarefas executam em suas taxas e o modelo das \cref{eq:x,eq:z,eq:th} é integrado por Runge-Kutta de quarta ordem.
+
+Os sensores incluem ruído de 0,3 graus/s e bias residual de 0,2 graus/s no giroscópio, ruído de 0,8 graus no ângulo do acelerômetro, 0,2 m no barômetro, 5 mm e 2 \% de ecos perdidos no sonar, além de centro deslocado e ruído de 5 contagens no ADC do joystick. Para testar a robustez, a planta tem massa de 1,36 kg e empuxo máximo de 7,8 N por motor, enquanto o firmware assume 1,30 kg e 8,0 N.
+
+Foram executados quatro ensaios. O primeiro é um voo nominal de 51 s com todos os movimentos. O segundo injeta, com o drone pairando, a perda do heartbeat, a desconexão do joystick e a queda da bateria. O terceiro repete o voo nominal com taxas de erro de bit de até $10^{-3}$ na UART. O quarto roda o \texttt{supervisor.py} como processo separado, com a porta serial real configurada por \texttt{termios}, ligado ao firmware por um pseudo-terminal.
+
+\section{Resultados da simulação}
+
+\subsection{Voo nominal}
+
+A \cref{fig:nominal} resume o voo. O drone armou em 4,0 s, após 2 s de botão, e decolou em 5,0 s. Com $j_y=0{,}6$, a velocidade comandada foi de 0,565 m/s e a referência chegou a 1,70 m após 3 s. A altura acompanhou a referência e ficou de 3 a 9 cm abaixo dela por alguns segundos, enquanto o integrador compensava a diferença de massa. Na pairagem o pulso mediano foi de 1656 $\mu$s, contra 1654 $\mu$s previstos por $p=1000+1000\sqrt{mg/(4T_{max})}$.
+
+Com $j_x=0{,}6$, a inclinação comandada foi de 8,46 graus, igual ao valor teórico de $15(0{,}6-0{,}08)/0{,}92$. A arfagem seguiu a referência com sobressinal de 14 \%, o drone avançou 6,5 m e chegou a 2,8 m/s, e o comando oposto o freou. No movimento combinado de frente e subida, a altura parou em 3,02 m por causa do teto, e o LED SOBE apagou ao atingi-lo. A descida a 0,40 m/s terminou com pouso detectado em 44,8 s e desarme manual em 49,0 s. O erro quadrático médio em voo foi de 1,6 graus na arfagem, dominado pelas transições, e de 8,2 cm na altura.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{images/fig_voo_nominal.pdf}
+\caption{Voo nominal simulado. (a) comandos do joystick, (b) LEDs acionados pela Raspberry Pi a partir da telemetria, (c) e (d) referências e respostas de arfagem e altura, (e) deslocamento horizontal e (f) comandos dos motores dianteiros e traseiros.}
+\label{fig:nominal}
+\end{figure*}
+
+A \cref{fig:transicao} amplia o início do movimento para frente. Em 11,0 s os motores traseiros foram a cerca de 68 \% e os dianteiros a 62 \%, e logo depois a diferença se inverteu para frear a rotação. Atingida a inclinação, a diferença média entre os pares caiu a menos de 0,001 N. Isso confirma a regra da \cref{tab:regras}: o movimento para frente é um pulso diferencial seguido de aumento do empuxo total. A diferença máxima foi de 2,5 N, longe da saturação.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{images/fig_transicao_frente.pdf}
+\caption{Início do movimento para frente e frenagem. A diferença entre pares de motores existe apenas enquanto o corpo gira.}
+\label{fig:transicao}
+\end{figure}
+
+\subsection{Indicação no LCD e nos LEDs}
+
+A \cref{fig:ihm} reproduz o LCD e os LEDs gerados pelo \texttt{supervisor.py} em oito instantes do voo. A primeira linha mostra o movimento, e a segunda o comando médio dos motores dianteiros (F) e traseiros (T) e a altura. Em 11,1 s o LCD mostra FRENTE com F em 63 \% e T em 68 \%, isto é, o movimento aparece junto com a atuação que o produz. Os LEDs seguem as flags de movimento da telemetria e foram acionados nos trechos esperados, como mostra a \cref{fig:nominal}(b).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.92\columnwidth]{images/fig_ihm_lcd_leds.pdf}
+\caption{LCD 16x2 e LEDs simulados. F, T, S, D e E correspondem aos LEDs FRENTE, TRÁS, SOBE, DESCE e ESTADO.}
+\label{fig:ihm}
+\end{figure}
+
+\subsection{Log no microSD}
+
+O voo nominal gerou 2551 linhas de telemetria sem nenhuma perda e 24 eventos. A \cref{tab:log} mostra um trecho do arquivo de voo no início do movimento para frente. O arquivo de eventos contabilizou três manobras para frente, três para trás, uma subida, uma manobra combinada de frente e subida, uma descida e quatro pairagens. As frenagens aparecem como manobras no sentido oposto porque de fato são comandos nesse sentido.
+
+\begin{table}[h]
+\centering
+\caption{Trecho do log de voo gravado pela Raspberry Pi.}
+\label{tab:log}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rlrrrrrr@{}}
+\toprule
+$t$ (s) & movimento & $\theta_{ref}$ & $\theta$ & M1 & M2 & M3 & M4 \\
+\midrule
+10,984 & PAIRANDO & 0,00 & $-$0,02 & 65,5 & 65,5 & 65,6 & 65,6 \\
+11,004 & FRENTE & 1,62 & $-$0,03 & 65,6 & 65,6 & 65,5 & 65,5 \\
+11,024 & FRENTE & 5,11 & $-$0,02 & 63,4 & 63,4 & 67,6 & 67,6 \\
+11,064 & FRENTE & 7,69 & 0,28 & 62,4 & 62,4 & 68,4 & 68,4 \\
+11,164 & FRENTE & 8,45 & 4,62 & 66,9 & 66,9 & 64,0 & 64,0 \\
+12,504 & FRENTE & 8,46 & 8,66 & 65,8 & 65,8 & 65,8 & 65,8 \\
+\bottomrule
+\end{tabular}
+\\[2pt]{\scriptsize Ângulos em graus e comandos dos motores em \%. O arquivo completo tem 18 colunas.}
+\end{table}
+
+\subsection{Tratamento de falhas}
+
+A \cref{tab:falhas} e a \cref{fig:falhas} mostram os três ensaios de falha, todos injetados em 12 s com o drone pairando a 1,3 m. Os tempos de detecção coincidem com os previstos. Na perda do heartbeat, o limite de 1 s é contado a partir da última mensagem recebida, um pouco antes de 12 s. No joystick, o limite é de 0,2 s. Na bateria, a tensão filtrada leva cerca de 0,2 s para cruzar 10,5 V, e o limite é de 2 s. Nos três casos o drone desceu a cerca de 0,3 m/s e desarmou ao tocar o solo. O comando para frente dado entre 15 e 17 s foi ignorado, com inclinação máxima de 0,2 grau, e a tentativa de rearmar em 22 s foi recusada. Na perda do heartbeat, o log da RPi termina no instante da falha, o que já serve de diagnóstico, enquanto o ESP32 pousa sem depender dela.
+
+\begin{table}[h]
+\centering
+\caption{Resposta às falhas (tempos contados a partir da injeção).}
+\label{tab:falhas}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}Ycccc@{}}
+\toprule
+Falha & Limite & Detecção & Desarme & Rearmou? \\
+\midrule
+Heartbeat perdido & 1,0 s & 0,93 s & 6,8 s & não \\
+Joystick solto & 0,2 s & 0,19 s & 6,2 s & não \\
+Bateria abaixo de 10,5 V & 2,0 s & 2,24 s & 8,2 s & não \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{images/fig_falhas.pdf}
+\caption{Altura nos três ensaios de falha. Após a detecção o ESP32 inicia o pouso automático.}
+\label{fig:falhas}
+\end{figure}
+
+\subsection{Robustez da comunicação}
+
+A \cref{tab:ber} compara a perda de telemetria medida com a probabilidade teórica de um quadro de 320 bits de dados conter ao menos um bit errado, $1-(1-\mathrm{BER})^{320}$. Os valores concordam. Os quadros com erro foram descartados pelo CRC ou pela perda do sincronismo, e o número de sequência permitiu à RPi registrar cada perda. Mesmo com 27 \% de telemetria perdida, nenhuma falha de enlace foi declarada, porque isso exigiria perder dez heartbeats seguidos, e nessa taxa cada um tem cerca de 8 \% de chance de ser perdido. O voo foi concluído em todos os casos.
+
+\begin{table}[h]
+\centering
+\caption{Efeito de erros de bit na UART durante o voo nominal.}
+\label{tab:ber}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+BER & \makecell{Perda medida} & \makecell{Perda teórica} & \makecell{Rejeitados\\pelo CRC} & \makecell{Falha de\\enlace} \\
+\midrule
+0 & 0 \% & 0 \% & 0 & não \\
+$10^{-5}$ & 0,04 \% & 0,32 \% & 1 & não \\
+$10^{-4}$ & 2,8 \% & 3,1 \% & 67 & não \\
+$10^{-3}$ & 26,7 \% & 27,4 \% & 632 & não \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No quarto ensaio, o \texttt{supervisor.py} enviou CONFIG, recebeu o ACK, transmitiu heartbeats com as duas flags ativas e o firmware armou com a pressão longa do botão. Isso valida o caminho serial real da aplicação, e não apenas sua lógica.
+
+\section{Etapas propostas para o desenvolvimento físico}
+
+A \cref{tab:etapas} organiza o caminho da simulação até o voo, aumentando o risco aos poucos, e cada etapa só começa quando a anterior cumpre seu critério.
+
+\begin{table}[h]
+\centering
+\caption{Etapas de desenvolvimento propostas.}
+\label{tab:etapas}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}cL{2.3cm}Y@{}}
+\toprule
+Etapa & Atividade & Critério para avançar \\
+\midrule
+1 & SIL (concluída neste trabalho) & Voo nominal, falhas e erros na UART aprovados \\
+2 & Bancada com ESP32 e RPi reais, joystick, LCD, LEDs, microSD e quatro servos no lugar dos motores & Período de 2 ms e jitter medidos no osciloscópio, log íntegro e servos seguindo os comandos \\
+3 & Sensores reais com o modelo do drone rodando no PC (hardware-in-the-loop) & Arfagem estimada coerente ao inclinar a placa com a mão \\
+4 & ESCs e motores sem hélices, depois com hélice em célula de carga & Curva empuxo versus comando e $T_{max}$ identificados \\
+5 & Drone preso a um eixo de arfagem & Sintonia do PID de arfagem com sobressinal abaixo de 20 \% \\
+6 & Voo cativo, amarrado ou em gaiola & Todos os movimentos e falhas testados \\
+7 & Voo livre em área aberta, seguindo as regras da ANAC e do DECEA & Missão completa e log analisado \\
+8 & Produto & Placa dedicada para o controlador e CoM para o Linux (\cref{sec:codesign}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Co-design e adequação das placas de desenvolvimento}
+\label{sec:codesign}
+
+Seguindo a Parte 2 do roteiro e o material de apoio \cite{fernandes}, a \cref{tab:codesign} compara, para a fase de desenvolvimento, três formas de construir o sistema: projetar tudo do zero, usar um computador em módulo (CoM) sobre uma placa base própria ou usar uma SBC.
+
+\begin{table}[h]
+\centering
+\caption{Fase de desenvolvimento: comparação das abordagens para o drone.}
+\label{tab:codesign}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}L{1.62cm}YYY@{}}
+\toprule
+Fator & Do zero & CoM & SBC \\
+\midrule
+Custo de desenvolvimento & Alto, com projeto de placa com memória DDR e várias revisões & Médio, só a placa base & Baixo, placa pronta \\
+Risco & Alto (integridade de sinal, BSP próprio) & Baixo a médio & Baixo \\
+Time-to-market & Longo, de meses a mais de um ano & Médio, de semanas a meses & Curto, de dias \\
+OS, firmware e software & Bootloader, device tree e BSP próprios & BSP do fabricante e suporte de longo prazo & Raspberry Pi OS e bibliotecas prontas \\
+Escalabilidade & Melhor custo unitário em grande volume & Boa, com troca de módulo para evoluir & Ruim, formato fixo e conectores sobrando \\
+Suporte & Equipe própria & Fabricante, ciclo de vida longo & Comunidade, sem garantia formal \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Para a fase de desenvolvimento, a opção mais viável é a SBC com um DevKit de microcontrolador, como proposto. Os fatores que mais pesaram foram custo, risco e time-to-market, porque a dúvida principal desta fase é se as regras e o controle funcionam, e não como fabricar o produto. O ecossistema de software também contou.
+
+Essas placas, porém, não são adequadas ao produto final. A Raspberry Pi inicia por um cartão microSD, que pode corromper numa queda de energia e se soltar com a vibração. Seu Linux não oferece garantia de tempo real, e a placa traz HDMI, Ethernet e USB que só somam massa e consumo, num veículo em que cada grama reduz a autonomia. Os DevKits e as placas Arduino usam conectores de pinos e fios jumper que se soltam com a vibração e não têm proteção contra descargas eletrostáticas nem isolamento das IMUs. Faltam também faixa de temperatura estendida, certificação de compatibilidade eletromagnética e garantia de fornecimento por anos. Elas são adequadas para prototipagem, provas de conceito, ensino, bancadas de teste, pesquisa e lotes muito pequenos.
+
+Para o produto, propõe-se uma solução híbrida. O controlador de voo iria para uma placa dedicada com o microcontrolador e a IMU montada sobre amortecedores, o que é de baixo risco, pois placas de microcontrolador não têm memória DDR. A parte Linux usaria um CoM, como o Raspberry Pi Compute Module 4 com memória eMMC ou um módulo Toradex, sobre uma placa base que integra o controlador de voo, a alimentação e os conectores. É a abordagem da placa Holybro Pixhawk RPi CM4, que une um controlador de voo Pixhawk a um CM4 pela UART \cite{px4cm4}. Na produção, essa escolha facilita a manutenção, pois a RPi pode regravar o firmware do ESP32 pela própria UART se também controlar os pinos EN e GPIO0. Também reduz o risco de fornecimento, porque o módulo pode ser trocado por outro compatível. No pós-venda, os logs de voo ajudam na garantia e na rastreabilidade de falhas.
+
+\section{Conclusão}
+
+Foi proposta uma arquitetura em que o ESP32 executa com FreeRTOS as regras, o controle e o tratamento de falhas, e a Raspberry Pi 3B+ supervisiona, mostra o movimento e grava o log, com as placas ligadas por UART com CRC. Pelas regras derivadas do modelo, subir e descer variam igualmente os quatro motores, e ir para frente ou para trás cria um pulso diferencial entre os pares dianteiro e traseiro, seguido de aumento do empuxo total.
+
+A simulação software-in-the-loop, que usou o mesmo código previsto para o hardware, confirmou os valores teóricos de inclinação, pulso de pairagem, ocupação da UART e perda de quadros, e mostrou o pouso automático nas três falhas testadas. A maior dificuldade foi não poder montar o drone, o que levou à opção pela simulação e ao cuidado de manter o código livre de dependências de hardware.
+
+As limitações são o modelo apenas longitudinal, sem rolagem, guinada e vento, o acelerômetro idealizado, que num multirrotor real mede mal a inclinação durante acelerações, e a camada de hardware do ESP32, que ainda não foi compilada nem gravada numa placa. Os próximos passos seguem a \cref{tab:etapas}, começando pela bancada com servos.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\appendix
+
+O repositório do GitHub contém este relatório, o \texttt{README.md}, os códigos do ESP32 e da Raspberry Pi, o esquemático e a simulação. Os resultados são reproduzidos com \texttt{python3 executar\_cenarios.py} na pasta \texttt{simulacao}.
+
+\end{document}

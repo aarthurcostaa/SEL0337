@@ -1,0 +1,89 @@
+\usepackage{cite}
+\usepackage[english]{babel}
+\usepackage{float}
+\usepackage{stmaryrd} %llbracket and rrbracket
+% Indenta o primeiro parágrafo de cada seção.
+\usepackage{nomencl} 
+\usepackage{nicefrac}%
+\IfFileExists{listofitems.sty}{\usepackage{stackengine}}{}% stackengine depende de listofitems
+% Lista de simbolos
+\usepackage{color}	
+\usepackage{xcolor}% Controle das cores
+\usepackage{graphicx}			% Inclusão de gráficos
+\usepackage{microtype} 			% para melhorias de justificação
+\usepackage{cmap}				% Mapear caracteres especiais no PDF
+\usepackage{epstopdf}           % Pacote que converte as figuras em eps para pdf
+\usepackage{tikz}
+\usepackage{cancel}
+\usepackage{enumerate}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{mathrsfs}
+\usepackage{mathtools}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=blue,
+    citecolor=black,
+}
+\urlstyle{same}
+\usepackage[capitalize]{cleveref} %after hyperef
+%Clever cross-reference with capital letters
+
+\newcommand{\ve}{\textcolor{red}}
+\newcommand{\az}{\textcolor{blue}} 
+\newcommand{\ma}{\textcolor{magenta}}
+\newcommand{\vermelho}{\color{red}}
+\newcommand{\azul}{\color{blue}}
+\newcommand{\verde}{\color{green}}
+\newcommand{\pret}{\color{black}}
+
+\newcommand{\ver}{\color{red}}
+\newcommand{\azu}{\color{black}}
+\newcommand{\mage}{\color{magenta}}
+\newcommand{\pr}{\color{black}}
+\definecolor{purple}{RGB}{69,22,170}
+\newcommand{\pur}{\color{purple}}
+\newcommand{\pu}{\textcolor{purple}}
+%\definecolor{verde}{RGB}{83,134,31}
+%\newcommand{\verde}{\color{verde}}
+
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\trp}{\intercal}
+\newcommand{\R}{\mathbb{R}}%requires package amssymb
+\newcommand\iidsim{\stackrel{\mathclap{iid}}{\sim}}
+
+
+\DeclareMathOperator{\cov}{cov}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\co}{co}
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\Diag}{Diag}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\blkdiag}{blkdiag}
+\DeclareMathOperator*{\sub}{sb}
+\DeclareMathOperator{\MSE}{MSE}
+\DeclareMathOperator{\RMSE}{RMSE}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Ad}{Ad}
+\DeclareMathOperator{\ad}{ad}
+\DeclareMathOperator{\cs}{c}
+\DeclareMathOperator{\sn}{s}
+\DeclareMathOperator{\SE}{SE}
+\DeclareMathOperator{\GL}{GL}
+
+\ifdefined\stackon\def\delequal{\mathrel{\ensurestackMath{\stackon[1pt]{=}{\scriptstyle\Delta}}}}\fi
+
+
+
+\newcommand\Ccancel[2][black]{\renewcommand\CancelColor{\color{#1}}\cancel{#2}}
+
+\newcommand\Ccancelto[3][black]{\renewcommand\CancelColor{\color{#1}}\cancelto{#2}{#3}}
+
+
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}{Corollary}[theorem]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{remark}{Remark}[section]

@@ -1,0 +1,270 @@
+\documentclass[conference, 10 pt]{IEEEtran}
+\let\appendices\relax
+
+\usepackage{cite}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{appendix}
+
+\input{common.tex}
+
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+% Nomes em portugues (o template carrega o babel em ingles)
+\addto\captionsenglish{%
+  \renewcommand{\abstractname}{Resumo}%
+  \renewcommand{\refname}{Referências}%
+  \renewcommand{\tablename}{Tabela}%
+  \renewcommand{\figurename}{Fig.}%
+}
+\crefname{figure}{Fig.}{Figs.}\Crefname{figure}{Fig.}{Figs.}
+\crefname{table}{Tabela}{Tabelas}\Crefname{table}{Tabela}{Tabelas}
+\crefname{section}{Seção}{Seções}\Crefname{section}{Seção}{Seções}
+\crefname{subsection}{Seção}{Seções}\Crefname{subsection}{Seção}{Seções}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\hyphenation{Es-pres-sif mi-cro-con-tro-la-dor}
+
+\begin{document}
+
+\title{
+\begin{minipage}{.1\textwidth}
+        \includegraphics[width=1.5cm]{images/SEL.png}
+    \end{minipage}%
+    \begin{minipage}{0.5\textwidth}
+        \centering
+       \normalsize
+        SEL0337 - Projetos em Sistemas Embarcados - 2°sem/2026 \\
+        Prof. Pedro de Oliveira C. Junior \\
+        Projeto Final - Parte 1
+    \end{minipage}
+    \begin{minipage}{.2\textwidth}
+        \includegraphics[width=3.2cm]{images/Logo EESC-USP_top.png}
+    \end{minipage} \\
+    \vspace{1cm}
+\LARGE \bf
+Caracterização de um Sistema Embarcado Comercial: o Interruptor Inteligente Wi-Fi Sonoff Basic R2
+}
+
+\author{
+Arthur Alves da Costa - 13751207\\
+Raphael Franco de Oliveira - 13862393}
+
+\maketitle
+
+\begin{abstract}
+Este relatório caracteriza o Sonoff Basic R2, um interruptor inteligente Wi-Fi vendido no mercado brasileiro por cerca de R\$ 55 a R\$ 70. O produto foi escolhido por ser simples, de geração anterior e bem documentado. Todo o sistema gira em torno de um único SoC, o ESP8285 da Espressif, que reúne um processador Tensilica L106 de 32 bits, 1 MB de memória flash e o rádio Wi-Fi, e que aciona um relé de 10 A a partir de comandos do aplicativo ou de um botão local. São descritos unidade de processamento, memória, software, interfaces, entradas e saídas, sensores e atuadores, alimentação, firmware, segurança, armazenamento e interface com o usuário. A validação científica usa dois artigos da base IEEE Xplore. O primeiro compara a família de SoCs Wi-Fi que viabiliza o produto, e o segundo estuda a segurança de tomadas inteligentes, categoria à qual o produto pertence.
+\end{abstract}
+
+\section{Introdução}
+
+A Parte 1 do projeto final pede a caracterização técnica de um produto de mercado que contenha um sistema embarcado, de preferência simples, de geração anterior e com documentação acessível \cite{roteiro}. Escolheu-se o Sonoff Basic R2 (modelo \mbox{BASICR2}), interruptor Wi-Fi da Sonoff Technologies, de Shenzhen \cite{manual}. Ele é vendido em grandes varejistas brasileiros, como Magazine Luiza e Mercado Livre, por cerca de R\$ 55 a R\$ 70 \cite{magalu}, e já foi sucedido pelas versões R3 e R4, o que o coloca como geração anterior. O hardware é bem conhecido porque a comunidade de firmware aberto documentou o mapa de pinos e a gravação \cite{tasmota,esphome}, e o SoC que o controla tem folha de dados pública \cite{esp8285}.
+
+\section{Descrição do produto}
+
+O Basic R2 é um módulo instalado em série com uma carga da rede elétrica, como uma luminária ou um ventilador. Ele permite ligar e desligar essa carga pelo celular, por assistentes de voz, por agendamentos e temporizadores ou pelo botão do próprio módulo. O controle remoto passa pela nuvem eWeLink, usada em toda a linha do fabricante. Aplicações típicas são iluminação, ventiladores, bombas e pequenos aparelhos em residências e escritórios. O segmento é o de automação residencial de baixo custo, voltado ao consumidor comum e também a entusiastas, que muitas vezes trocam o firmware original por alternativas abertas.
+
+O manual informa entrada de 100 a 240 V CA em 50/60 Hz, carga máxima de 10 A, Wi-Fi IEEE 802.11 b/g/n em 2,4 GHz, caixa de policarbonato V0 e dimensões de 88 x 39 x 24 mm \cite{manual}. A \cref{fig:produto} ilustra o módulo e a \cref{fig:blocos} mostra sua organização interna.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.78, every node/.style={font=\scriptsize}]
+% corpo
+\draw[thick, rounded corners=6pt, fill=black!4] (0,0) rectangle (8.8,3.9);
+% tampas dos bornes
+\draw[thick, rounded corners=4pt, fill=black!12] (0,0) rectangle (1.5,3.9);
+\draw[thick, rounded corners=4pt, fill=black!12] (7.3,0) rectangle (8.8,3.9);
+\node[rotate=90, font=\scriptsize\bfseries] at (0.42,1.95) {ENTRADA};
+\node[rotate=90, font=\scriptsize\bfseries] at (8.38,1.95) {SAÍDA};
+\foreach \y/\t in {2.85/L, 1.05/N} {
+  \draw[thick, fill=white] (1.05,\y) circle (0.28);
+  \node at (1.05,\y) {\t};
+  \draw[thick, fill=white] (7.75,\y) circle (0.28);
+  \node at (7.75,\y) {\t};
+}
+% cabos
+\draw[line width=2pt, black!60] (-0.9,2.85) -- (0.0,2.85);
+\draw[line width=2pt, black!35] (-0.9,1.05) -- (0.0,1.05);
+\draw[line width=2pt, black!60] (8.8,2.85) -- (9.7,2.85);
+\draw[line width=2pt, black!35] (8.8,1.05) -- (9.7,1.05);
+\node at (-0.45,3.25) {rede};
+\node at (9.25,3.25) {carga};
+% marca, botao e LED
+\node[font=\small\bfseries] at (4.4,2.7) {SONOFF};
+\node at (4.4,2.2) {BASICR2};
+\draw[thick, fill=white] (3.7,1.0) circle (0.38);
+\node at (3.7,0.35) {botão};
+\draw[thick, fill=blue!40] (5.1,1.0) circle (0.16);
+\node at (5.1,0.35) {LED};
+\end{tikzpicture}
+\caption{Ilustração do Sonoff Basic R2 (vista de cima, sem escala). A fase entra por um lado e sai comutada pelo relé do outro.}
+\label{fig:produto}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw,thick,rounded corners=2pt,font=\scriptsize,align=center,minimum height=0.6cm,fill=#1},
+  b/.default=white,
+  seta/.style={-{Latex[length=1.5mm]},thick},
+  rot/.style={font=\tiny,align=center}]
+\node[b=red!8, minimum width=1.6cm] (rede) at (0,3.0) {Rede\\100-240 V CA};
+\node[b=red!8, minimum width=1.6cm] (fonte) at (0,1.6) {Fonte\\AC-DC};
+\node[b=red!8, minimum width=1.6cm] (reg) at (0,0.3) {Regulador\\3,3 V};
+\node[b=blue!8, minimum width=2.6cm, minimum height=2.9cm] (esp) at (3.3,1.3) {\textbf{ESP8285}\\[2pt]CPU L106 32 bits\\80/160 MHz\\SRAM e ROM\\flash 1 MB\\rádio Wi-Fi};
+\node[b=orange!10, minimum width=1.5cm] (rele) at (6.4,3.0) {Relé 10 A};
+\node[b=orange!10, minimum width=1.5cm] (carga) at (6.4,4.2) {Carga};
+\node[b=green!6, minimum width=1.5cm] (bot) at (6.4,1.85) {Botão};
+\node[b=yellow!15, minimum width=1.5cm] (led) at (6.4,0.85) {LED bicolor};
+\node[b=black!6, minimum width=1.5cm] (uart) at (6.4,-0.15) {Pinos UART};
+\draw[seta] (rede) -- (fonte);
+\draw[seta] (fonte) -- (reg);
+\draw[seta] (reg.east) -- node[above,rot]{3,3 V} (reg.east -| esp.west);
+\draw[seta] (fonte.east) -- ++(0.35,0) |- (1.15,3.75) -| node[pos=0.25,above,rot]{tensão da bobina} ([xshift=-4mm]rele.north);
+\draw[seta] (esp.east |- rele.west) -- node[above,rot]{GPIO12} (rele.west);
+\draw[seta] (bot.west) -- node[above,rot]{GPIO0} (bot.west -| esp.east);
+\draw[seta] (esp.east |- led.west) -- node[above,rot]{GPIO13} (led.west);
+\draw[{Latex[length=1.5mm]}-{Latex[length=1.5mm]},thick] (esp.east |- uart.west) -- node[above,rot]{GPIO1 e 3} (uart.west);
+\draw[seta] ([xshift=3mm]rele.north) -- node[right,rot]{fase} ([xshift=3mm]carga.south);
+\draw[thick,dashed] (rede.north) |- (carga.west);
+\node[rot] at (2.9,4.38) {fase e neutro};
+\draw[thick] (2.6,2.75) -- (2.6,3.25) -- (2.45,3.45) (2.6,3.25) -- (2.75,3.45);
+\node[rot] at (3.1,3.2) {antena};
+\end{tikzpicture}
+\caption{Diagrama de blocos do Basic R2. Todo o processamento, a memória e o rádio estão no ESP8285.}
+\label{fig:blocos}
+\end{figure}
+
+\section{Características técnicas}
+
+A \cref{tab:resumo} resume as características levantadas, detalhadas a seguir.
+
+\begin{table}[h]
+\centering
+\caption{Resumo das características do Sonoff Basic R2.}
+\label{tab:resumo}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}L{2.0cm}Y@{}}
+\toprule
+Item & Basic R2 \\
+\midrule
+Processamento & SoC ESP8285 da Espressif, CPU Tensilica L106 RISC de 32 bits a 80 ou 160 MHz, em placa dedicada \\
+Memória & SRAM interna, ROM de boot e flash de 1 MB embutida, sem EEPROM \\
+Sistema operacional & Bare metal ou RTOS leve, conforme o SDK da Espressif. Firmware original proprietário \\
+Comunicação com fio & UART0 exposta na placa, para gravação e depuração \\
+Comunicação sem fio & Wi-Fi 802.11 b/g/n em 2,4 GHz \\
+Entradas e saídas & GPIO0 (botão), GPIO12 (relé), GPIO13 (LED azul). ADC e PWM sem uso \\
+Sensores & Botão táctil, digital \\
+Atuadores & Relé de 10 A e LED bicolor \\
+Alimentação & 100 a 240 V CA, fonte AC-DC interna e regulador de 3,3 V, sem bateria \\
+Firmware & Bootloader em ROM com gravação por UART e atualização OTA pelo aplicativo \\
+Segurança & WPA/WPA2 com AES no Wi-Fi e TLS 1.2 com a nuvem, sem boot seguro \\
+Armazenamento externo & Não possui \\
+Interface com o usuário & Botão, LED bicolor e aplicativo eWeLink \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Unidade de processamento}
+
+O produto usa uma placa dedicada, e não uma SBC ou um CoM. Toda a lógica está no ESP8285, SoC Wi-Fi derivado do ESP8266 que traz a flash de 1 MB no mesmo encapsulamento \cite{esp8285}. O processador é um Tensilica L106 de 32 bits, de arquitetura RISC, que roda a 80 MHz e pode chegar a 160 MHz \cite{esp8285,maier2017}. A Espressif classifica hoje o ESP8285 como não recomendado para novos projetos e indica o ESP8684 como substituto \cite{esp8285}, o que confirma tratar-se de uma geração anterior.
+
+\subsection{Memória}
+
+A memória de trabalho é SRAM estática interna. Com a pilha Wi-Fi ativa no modo estação, a folha de dados indica menos de 75 kB livres para heap e dados \cite{esp8285}. O código de partida fica numa ROM interna, e o firmware da aplicação, na flash de 1 MB. Não há EEPROM, então configurações persistentes, como a rede Wi-Fi e o vínculo com a nuvem, ficam em setores da própria flash, que é a única memória não volátil do sistema.
+
+\subsection{Sistema operacional}
+
+Não há sistema operacional de propósito geral. O ESP8285 é programado com os kits de desenvolvimento da Espressif, que oferecem uma versão sem sistema operacional, baseada em laço de eventos, e outra baseada em RTOS \cite{esp8285}. O firmware original da Sonoff é proprietário e não informa qual delas usa. Firmwares abertos como Tasmota e ESPHome podem substituí-lo \cite{tasmota,esphome}. Na classificação do roteiro, o sistema é bare metal ou com RTOS leve, sempre dedicado a uma única aplicação.
+
+\subsection{Interfaces de comunicação com fio}
+
+A placa expõe pontos de 3,3 V, RX, TX e GND da UART0, usados para gravar firmware e para depuração \cite{tasmota}. Os pinos SDIO do ESP8285 ficam dedicados à flash embutida \cite{esp8285}. Embora o SoC tenha SPI, I2C por software e I2S, nenhuma dessas interfaces é usada no produto, que também não tem CAN, Ethernet ou USB.
+
+\subsection{Interfaces de comunicação sem fio}
+
+A única é o Wi-Fi IEEE 802.11 b/g/n em 2,4 GHz \cite{manual}, com antena integrada à placa. O BASICR2 não tem o receptor de 433 MHz da variante RFR2 \cite{manual}. O rádio opera como estação, ligado ao roteador, ou como ponto de acesso no modo de pareamento compatível.
+
+\subsection{Entradas e saídas}
+
+Das 17 GPIOs do ESP8285 \cite{esp8285}, o produto usa poucas. A GPIO0 lê o botão, com pull-up e lógica invertida, a GPIO12 aciona o relé e a GPIO13 comanda o lado azul do LED, também com lógica invertida \cite{esphome,blakadder}. GPIO1 e GPIO3 formam a UART0, e, conforme a revisão da placa, a GPIO14 ou a GPIO2 fica disponível num ponto de solda \cite{tasmota,blakadder}. O ADC de 10 bits e as quatro saídas PWM do SoC não são usados, e não há DAC.
+
+\subsection{Sensores e atuadores}
+
+O único sensor é o botão táctil, um contato mecânico lido como entrada digital pela GPIO0. Um toque alterna o relé, e 5 s de pressão colocam o módulo em modo de pareamento \cite{manual}. Não há sensor de corrente, tensão ou temperatura. Os atuadores são o relé eletromecânico, que comuta a fase da carga até 10 A \cite{manual}, e o LED bicolor. Como uma GPIO de 3,3 V não fornece a corrente da bobina, o relé exige um estágio de acionamento a partir da GPIO12. O lado vermelho do LED acende junto com o relé, sem controle independente pelo firmware, e o lado azul indica o estado do Wi-Fi \cite{esphome}.
+
+\subsection{Fonte de energia e alimentação}
+
+O módulo é alimentado pela própria rede, de 100 a 240 V CA \cite{manual}. Uma fonte AC-DC interna produz a tensão da bobina do relé, e um regulador entrega 3,3 V ao ESP8285, que aceita de 2,7 a 3,6 V \cite{esp8285}. Desmontagens de um modelo da mesma família com ESP8285, o Mini R2, mostram um conversor buck sem isolamento galvânico seguido de um regulador linear AMS1117 \cite{elektroda}. Não há bateria, PMIC ou capacitor de backup, e sem rede o módulo desliga. Também não há botão de reset: o SoC parte pelo pino de habilitação CHIP\_EN ao ser energizado \cite{esp8285}, e a restauração de fábrica é feita removendo o dispositivo no aplicativo \cite{manual}. O consumo é dominado pelo rádio, com picos de até 197 mA na transmissão 802.11b e cerca de 72 mA na recepção \cite{esp8285}. Os modos de sono do SoC, que descem a 20 $\mu$A, não fazem sentido num produto que precisa estar sempre conectado.
+
+\subsection{Firmware e atualizações}
+
+O ESP8285 tem um bootloader em ROM. Os níveis dos pinos GPIO0, GPIO2 e GPIO15 na energização decidem se ele executa o firmware da flash ou entra no modo de gravação pela UART \cite{esp8285}. Como o botão está na GPIO0, segurá-lo ao energizar a placa pelos pinos da UART leva ao modo de gravação, caminho usado para instalar firmwares abertos \cite{tasmota}. O firmware original recebe atualizações OTA, e o aplicativo eWeLink é o único canal oficial para isso \cite{sonoffota}. Durante a atualização, o LED azul pisca rapidamente três vezes \cite{manual}.
+
+\subsection{Segurança e proteção}
+
+A rede local é protegida por WPA/WPA2, e o controlador de acesso ao meio do ESP8285 aplica em hardware a cifragem CCMP (AES), TKIP ou WEP \cite{esp8285}. Não há, porém, um módulo criptográfico de uso geral, boot seguro ou criptografia da flash, de modo que quem tem acesso físico pode ler e substituir o firmware pela UART. Um teste independente do Sonoff Basic verificou que a comunicação entre o módulo e a nuvem usa TLS 1.2 \cite{iottests}, com a criptografia feita em software. O ponto mais frágil é o pareamento. No modo compatível, o módulo cria uma rede ITEAD com senha fixa \cite{manual}, e pesquisadores relataram que dispositivos Sonoff e Tuya transmitiam a senha do Wi-Fi sem criptografia nessa etapa \cite{cnx2021}. Modelos mais novos da marca, como o Mini R4 com ESP32-C3, passaram a usar boot seguro e flash criptografada \cite{ewelinkforum}.
+
+\subsection{Armazenamento externo}
+
+Não há cartão SD nem outra memória externa. A flash embutida guarda firmware e configuração.
+
+\subsection{Interface com o usuário}
+
+O módulo tem apenas o botão e o LED bicolor, sem display. O LED azul fica aceso quando o módulo está conectado, pisca uma vez quando não encontra o roteador, duas vezes quando há roteador mas não há acesso ao servidor e repete duas piscadas curtas e uma longa durante o pareamento \cite{manual}. A interface principal é o aplicativo eWeLink no celular.
+
+\section{Validação científica}
+
+Os artigos foram buscados na base IEEE Xplore. O primeiro trata da tecnologia central do produto, a família de SoCs Wi-Fi da Espressif. O segundo apresenta um estudo de caso de um dispositivo similar, uma tomada inteligente Wi-Fi controlada por aplicativo e nuvem.
+
+\subsection{Artigo sobre a tecnologia central}
+
+\textbf{Base:} IEEE Xplore.
+\textbf{Termos de busca:} ALL=(ESP32) AND ALL=(``comparative analysis'') AND ALL=(``internet of things'').
+\textbf{Refinamento:} ano de publicação = 2017, tipo = Conferences.
+
+\textbf{Referência:} A. Maier, A. Sharp and Y. Vagapov, ``Comparative analysis and practical implementation of the ESP32 microcontroller module for the internet of things,'' \textit{2017 Internet Technologies and Applications (ITA)}, Wrexham, UK, 2017, pp. 143-148. doi: 10.1109/ITECHA.2017.8101926 \cite{maier2017}.
+
+\textbf{Resumo.} O artigo compara o ESP32 ao ESP8266, ao CC3220 da Texas Instruments e a um módulo XBee Wi-Fi quanto a processador, memória, interfaces, rádios, abertura do software e preço. O ESP8266 aparece com o núcleo L106 a 80 MHz (até 160 MHz), cerca de 36 kB de SRAM livres, 17 GPIOs, sem Bluetooth e como a opção mais barata. Os autores constroem ainda um osciloscópio sem fio com o ESP32, que envia amostras a um celular por Wi-Fi a cerca de 44,5 kHz. Concluem que o ESP32 é uma ótima opção para IoT e que o ESP8266, seu antecessor, atende projetos simples.
+
+\textbf{Relação com o produto.} O artigo explica por que o Basic R2 é viável a baixo custo. Uma tarefa simples, como ler um botão e acionar um relé pela nuvem, cabe nos poucos recursos de um SoC da família ESP8266 com Wi-Fi integrado, sem processador ou rádio externos.
+
+\textbf{Questão de pesquisa.} O ESP32 é uma opção melhor que os concorrentes, incluindo o ESP8266, para dispositivos IoT de baixo custo, e como usá-lo na prática?
+
+\textbf{Importância.} A escolha do SoC define custo, consumo, recursos e segurança de um produto IoT. Comparações como esta orientam a decisão de projeto e explicam a popularidade dos SoCs da Espressif em produtos como o Sonoff.
+
+\textbf{Limitações e crítica.} Os autores reconhecem que o limite de cerca de 20 kHz para o sinal de entrada não serve a um osciloscópio real, apenas a um primeiro protótipo. A comparação usa valores de folha de dados, sem medidas próprias de consumo, vazão ou latência do Wi-Fi. Pergunta aos autores: qual seria o consumo médio e a latência medidos do ESP32 e do ESP8266 executando a mesma aplicação, já que a tabela traz apenas valores típicos e iguais para os dois?
+
+\subsection{Artigo sobre aplicação de dispositivo similar}
+
+\textbf{Base:} IEEE Xplore.
+\textbf{Termos de busca:} ALL=(``smart plug'') AND ALL=(vulnerabilities).
+\textbf{Refinamento:} ano de publicação = 2017, tipo = Journals.
+
+\textbf{Referência:} Z. Ling, J. Luo, Y. Xu, C. Gao, K. Wu and X. Fu, ``Security Vulnerabilities of Internet of Things: A Case Study of the Smart Plug System,'' \textit{IEEE Internet of Things Journal}, vol. 4, no. 6, pp. 1899-1909, Dec. 2017. doi: 10.1109/JIOT.2017.2707465 \cite{ling2017}.
+
+\textbf{Resumo.} Os autores analisam a tomada Wi-Fi Edimax SP-2101W, seu aplicativo e seus servidores na nuvem. Pela captura de tráfego e pela análise do firmware, mostram que não há criptografia real, pois a rede local usa HTTP com autenticação básica e as mensagens remotas são apenas embaralhadas, além de senha padrão e identificação pelo endereço MAC. Com isso realizam quatro ataques: varredura de dispositivos, força bruta da senha, falsificação da tomada para roubar credenciais, com sucesso acima de 90 \%, e gravação de firmware malicioso. Propõem TLS ou DTLS, autenticação mútua com chaves por dispositivo, detecção de intrusão e limite de tentativas.
+
+\textbf{Relação com o produto.} O Basic R2 tem a mesma arquitetura de tomada, aplicativo e nuvem. Ele já usa TLS com a nuvem, uma das defesas propostas, mas mantém pontos fracos discutidos no artigo, como a troca de firmware sem verificação de assinatura e a exposição de dados no pareamento.
+
+\textbf{Questão de pesquisa.} Quão seguros são, na prática, os sistemas de tomadas inteligentes, e quais falhas permitem a um atacante controlá-los remotamente?
+
+\textbf{Importância.} Tomadas e interruptores inteligentes comandam cargas da rede elétrica em milhões de casas. Uma invasão afeta a privacidade e pode causar risco físico, como ligar um aquecedor sem supervisão. O artigo mostra que falhas de projeto simples bastam para isso.
+
+\textbf{Limitações e crítica.} Os autores admitem que o ataque de firmware só funcionava a partir da rede local. O estudo cobre uma única marca, com cinco unidades, e não informa se o fabricante foi notificado ou se corrigiu as falhas. Pergunta aos autores: as contramedidas propostas, como chaves por dispositivo e fixação de certificados, cabem em SoCs de baixo custo como o ESP8266, que dispõe de algumas dezenas de kilobytes de RAM para a pilha TLS?
+
+\section{Conclusão}
+
+O Sonoff Basic R2 mostra como um sistema embarcado de mercado pode se reduzir a um único SoC com Wi-Fi, um relé, um botão e um LED, com software bare metal ou RTOS leve, atualização OTA e dependência de uma nuvem. Essa simplicidade explica o baixo preço no mercado brasileiro e a facilidade de reprogramação. A análise e os artigos mostram também o custo dessa escolha: o hardware oferece pouca proteção ao firmware e às credenciais, e as gerações seguintes passaram a usar SoCs com boot seguro e criptografia da flash.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
