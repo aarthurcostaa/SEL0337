@@ -1,5 +1,0 @@
-# Bibliotecas usadas pelo sketch (Wokwi instala a partir desta lista)
-Adafruit SSD1306
-Adafruit GFX Library
-Adafruit BME280 Library
-Adafruit Unified Sensor
